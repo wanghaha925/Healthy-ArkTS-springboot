@@ -1,0 +1,15 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/Login",
+    "pages/Registry",
+    "pages/person/XieYi",
+    "pages/person/YinSi",
+    "pages/person/Setting",
+    "pages/person/GuanYu",
+    "pages/GuardAlarmPage",
+    "pages/ActivityDetail",
+    "pages/DietDetailPage",
+    "pages/NewsDetailPage"
+  ]
+}

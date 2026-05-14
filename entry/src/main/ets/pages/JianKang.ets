@@ -1,0 +1,426 @@
+import { Font } from "@ohos.arkui.UIContext"
+import { categories, categories2, data, data2 } from "../common/utils/GetData";
+import { healthyDao } from "../database/HealthyBeanDao";
+import { Sport, sportDao } from "../database/SportBeanDao";
+import Echarts from "./Echarts";
+import { EChartsOption } from "./ViewModel";
+
+@Component
+export default struct JianKang{
+
+  @State categories:string[] = categories
+  @State categories2:number[] = categories2
+  @State cdata:number[] = data
+  @State cdata2:number[] = data2
+  @State count:number = 11
+
+  aboutToAppear(): void {
+
+    //设置x轴数据
+    this.option.xAxis[0].data = ['星期一','星期二','星期三','星期四','星期五','星期六','星期天']
+    //设置y轴数据
+    this.option.series[0].data = [230,320,189,170,230,245,123]
+    this.option.series[1].data = [102,103,106,120,117,120,109]
+
+    this.myEchart?.render(this.option)
+    this.loadRemoteData()
+
+
+    setTimeout(()=>{
+      let axisData = new Date().toLocaleTimeString().replace(/^\D*/, '');
+      this.cdata.shift();
+      this.cdata.push(Math.round(Math.random() * 20+80 ));
+      this.cdata2.shift();
+      this.cdata2.push(Number((Math.random() * 10 + 10).toFixed(1)));
+      this.categories.shift();
+      this.categories.push(axisData);
+      this.categories2.shift();
+      this.categories2.push(this.count++);
+      this.option2.xAxis[0].data = this.categories
+      this.option2.xAxis[1].data = this.categories2
+
+      this.option2.series[0].data = this.cdata
+      this.option2.series[1].data = this.cdata2
+      this.myEchart2?.render(this.option2)
+    },1000)
+
+
+    setInterval(()=>{
+      let axisData = new Date().toLocaleTimeString().replace(/^\D*/, '');
+      this.cdata.shift();
+      this.cdata.push(Math.round(Math.random()  * 20+80));
+      this.cdata2.shift();
+      this.cdata2.push(Number((Math.random() * 10 + 10 ).toFixed(1)));
+      this.categories.shift();
+      this.categories.push(axisData);
+      this.categories2.shift();
+      this.categories2.push(this.count++);
+      this.option2.xAxis[0].data = this.categories
+      this.option2.xAxis[1].data = this.categories2
+
+      this.option2.series[0].data = this.cdata
+      this.option2.series[1].data = this.cdata2
+      this.myEchart2?.render(this.option2)
+
+    },5000)
+
+  }
+
+  async loadRemoteData(): Promise<void> {
+    try {
+      const userId = AppStorage.get<number>('userId') ?? 1
+      const healthy = await healthyDao.findByUserId(userId)
+      const sports = await sportDao.findAll()
+      const userSports = sports.filter((item: Sport) => item.user_id === userId)
+
+      if (userSports.length > 0) {
+        const ordered = userSports.reverse()
+        this.option.xAxis[0].data = ordered.map((item: Sport) => item.create_time)
+        this.option.series[0].data = ordered.map((item: Sport) => Number(item.calorie || 0))
+        this.option.series[1].data = ordered.map((item: Sport) => Number(item.average_heartbeat || 0))
+        this.myEchart?.render(this.option)
+      }
+
+      if (healthy) {
+        const bloodPressure = Number((healthy.blood_pressure ?? '0').split('/')[0])
+        const heartRate = Number(healthy.heart_rate ?? 0)
+        this.cdata[this.cdata.length - 1] = bloodPressure
+        this.cdata2[this.cdata2.length - 1] = heartRate
+        this.option2.series[0].data = this.cdata
+        this.option2.series[1].data = this.cdata2
+        this.myEchart2?.render(this.option2)
+      }
+    } catch (error) {
+      console.error('Load remote health data failed', JSON.stringify(error))
+    }
+  }
+
+  //图表实例
+  myEchart: Echarts | null = null
+
+  myEchart2: Echarts | null = null
+  /*
+   * 图表配置
+   */
+  option: EChartsOption = {
+    //标题
+    title: {
+      text: '运动数据'
+    },
+    //x轴配置
+    xAxis: [
+      {
+        type: 'category',
+        data: []
+      }
+    ],
+    //y轴配置
+    yAxis: [
+      {
+        type: 'value'
+      }
+    ],
+    legend: {},
+    //数据配置
+    series: [
+      {
+        data: [],
+        type: 'line',
+        name: '运动消耗卡路里',
+        markLine: {
+          data: [{ type: 'average', name: 'Avg' }]
+        }
+      },
+      {
+        data: [],
+        type: 'line',
+        name: '平均心跳',
+        markLine: {
+          data: [{ type: 'average', name: 'Avg' }]
+        }
+      }
+    ]
+  };
+
+  option2 : EChartsOption = {
+  title: {
+    text: '实时血压和呼吸频率'
+  },
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: {
+      type: 'cross',
+      label: {
+        backgroundColor: '#283b56'
+      }
+    }
+  },
+  legend: {
+    top:"5%"
+  },
+  toolbox: {
+    show: false
+  },
+  dataZoom: {
+    show: false,
+    start: 0,
+    end: 100
+  },
+  xAxis: [
+    {
+      type: 'category',
+      boundaryGap: true,
+      data: categories
+    },
+    {
+      type: 'category',
+      boundaryGap: true,
+      data: categories2
+    }
+  ],
+  yAxis: [
+    {
+      type: 'value',
+      scale: true,
+      name: 'mmhg',
+      max: 30,
+      min: 0,
+      boundaryGap: [0.2, 0.2]
+    },
+    {
+      type: 'value',
+      scale: true,
+      name: '秒/次',
+      max: 200,
+      min: 0,
+      boundaryGap: [0.2, 0.2]
+    }
+  ],
+  series: [
+    {
+      name: '血压',
+      type: 'bar',
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      data: data
+    },
+    {
+      name: '呼吸频率',
+      type: 'line',
+      data: data2
+    }
+  ]
+};
+
+
+
+
+  build() {
+    Scroll(){
+      Column({space:10}) {
+        Text("健康")
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .width("100%")
+          .margin({
+            left:20,
+            top:20
+          })
+
+        Column(){
+          Column({space:10}){
+            Row({space:10}){
+              Image($r("app.media.xl"))
+                .width(30)
+                .aspectRatio(1)
+              Text("心率")
+                .fontSize(18)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(Color.Red)
+            }
+            .width("100%")
+            Column({space:6}){
+              Text("实时心率")
+                .fontSize(14)
+                .fontColor(Color.Gray)
+                .width("100%")
+
+              Text(){
+                Span("100")
+                  .fontWeight(FontWeight.Bold)
+                Span(" 次/分")
+              }
+              .fontSize(16)
+
+              .width("100%")
+            }
+            .width("100%")
+
+
+            Row(){
+              Column({space:6}){
+                Text("最大心率")
+                  .fontSize(14)
+                  .fontColor(Color.Gray)
+
+                Text(){
+                  Span("193")
+                    .fontWeight(FontWeight.Bold)
+                  Span(" 次/分")
+                }
+                .fontSize(16)
+
+              }
+              Column({space:6}){
+                Text("静息心率")
+                  .fontSize(14)
+                  .fontColor(Color.Gray)
+
+                Text(){
+                  Span("70")
+                    .fontWeight(FontWeight.Bold)
+                  Span(" 次/分")
+                }
+                .fontSize(16)
+
+              }
+              Column({space:6}){
+                Text("乳酸阀心率")
+                  .fontSize(14)
+                  .fontColor(Color.Gray)
+
+                Text(){
+                  Span("50")
+                    .fontWeight(FontWeight.Bold)
+                  Span(" 次/分")
+                }
+                .fontSize(16)
+
+              }
+            }
+            .width("100%")
+            .justifyContent(FlexAlign.SpaceBetween)
+          }
+          .padding(20)
+          .width("100%")
+          .backgroundColor(Color.White)
+          .borderRadius(10)
+          .shadow({
+            color:"#efefef",
+            radius:10,
+            offsetX:0,
+            offsetY:0
+          })
+        }
+        .padding(10)
+        .width("100%")
+
+        Column(){
+          Column({space:10}){
+            Row({space:10}){
+              Image($r("app.media.sm"))
+                .width(30)
+                .aspectRatio(1)
+              Text("睡眠")
+                .fontSize(18)
+                .fontWeight(FontWeight.Bold)
+                .fontColor("#A214DF")
+            }
+            .width("100%")
+
+            Text(){
+              Span("8小时11分29秒")
+                .fontWeight(FontWeight.Bold)
+                .fontSize(16)
+            }
+            .width("100%")
+          }
+          .padding(20)
+          .width("100%")
+          .backgroundColor(Color.White)
+          .borderRadius(10)
+          .shadow({
+            color:"#efefef",
+            radius:10,
+            offsetX:0,
+            offsetY:0
+          })
+        }
+        .padding(10)
+        .width("100%")
+
+        Column(){
+          Column({space:10}){
+            Row({space:10}){
+              Image($r("app.media.xy"))
+                .width(30)
+                .aspectRatio(1)
+              Text("血压")
+                .fontSize(18)
+                .fontWeight(FontWeight.Bold)
+                .fontColor("#A214DF")
+            }
+            .width("100%")
+
+            Text(){
+              Span("140/100")
+                .fontWeight(FontWeight.Bold)
+                .fontSize(16)
+              Span("高压/低压")
+                .fontSize(14)
+            }
+            .width("100%")
+          }
+          .padding(20)
+          .width("100%")
+          .backgroundColor(Color.White)
+          .borderRadius(10)
+          .shadow({
+            color:"#efefef",
+            radius:10,
+            offsetX:0,
+            offsetY:0
+          })
+        }
+        .padding(10)
+        .width("100%")
+
+        Column(){
+          Column(){
+            Echarts({
+              eHeight: 300,
+              //回调
+              renderCallBack: (e: Echarts) => {
+                this.myEchart = e
+                //初次渲染组件，接口获取数据是异步此时this.option可能还没有新数据
+                this.myEchart.render(this.option)
+              }
+            })
+          }
+        }
+        .padding(10)
+        .width("100%")
+
+        Column(){
+          Column(){
+            Echarts({
+              eHeight: 400,
+              //回调
+              renderCallBack: (e: Echarts) => {
+                this.myEchart2 = e
+                //初次渲染组件，接口获取数据是异步此时this.option可能还没有新数据
+                this.myEchart2.render(this.option2)
+              }
+            })
+          }
+        }
+        .padding(10)
+        .width("100%")
+
+      }
+    }
+    .align(Alignment.Top)
+    .width("100%")
+    .height("100%")
+  }
+}
