@@ -12,7 +12,7 @@ Spring Boot 3 backend for HarmonyOS northbound frontend.
 ## Run
 
 1. Create database and tables:
-   - Execute `mysql-server/sql/init.sql`, or use `src/main/resources/schema.sql` + `data.sql`.
+   - Execute `src/main/resources/init.sql`, or use `src/main/resources/schema.sql` + `data.sql`.
 2. Update DB config in `src/main/resources/application.yml`.
 3. Start:
 
