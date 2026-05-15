@@ -11,35 +11,35 @@ struct Registry {
 
   async submitRegister() {
     if (!this.phone || !this.password || !this.nickname) {
-      promptAction.showToast({ message: 'Please complete all fields' })
+      promptAction.showToast({ message: '请完整填写信息' })
       return
     }
 
     try {
       const existing = await userDao.findByPhone(this.phone)
       if (existing) {
-        promptAction.showToast({ message: 'Phone already registered' })
+        promptAction.showToast({ message: '手机号已注册' })
         return
       }
 
       const newUser: User = new User(0, this.nickname, this.password, this.phone, new Date().toISOString())
       await userDao.insert(newUser)
 
-      promptAction.showToast({ message: 'Register success' })
+      promptAction.showToast({ message: '注册成功' })
       router.back()
     } catch (error) {
       console.error('Register failed', JSON.stringify(error))
-      promptAction.showToast({ message: 'Register failed, check API server' })
+      promptAction.showToast({ message: '注册失败，请检查后端服务' })
     }
   }
 
   build() {
     Column() {
-      NavBar({ title: 'Register' })
+      NavBar({ title: '注册' })
 
       Row() {
-        Text('Phone').fontSize(20)
-        TextInput({ text: $$this.phone, placeholder: 'Enter phone' })
+        Text('手机号').fontSize(20)
+        TextInput({ text: $$this.phone, placeholder: '请输入手机号' })
           .borderRadius(0)
           .padding({ left: 20 })
           .backgroundColor('#f5f5f5')
@@ -52,8 +52,8 @@ struct Registry {
       .padding({ top: 20, bottom: 20, left: 20 })
 
       Row() {
-        Text('Nickname').fontSize(20)
-        TextInput({ text: $$this.nickname, placeholder: 'Enter nickname' })
+        Text('昵称').fontSize(20)
+        TextInput({ text: $$this.nickname, placeholder: '请输入昵称' })
           .borderRadius(0)
           .padding({ left: 20 })
           .backgroundColor('#f5f5f5')
@@ -64,8 +64,8 @@ struct Registry {
       .padding({ top: 20, bottom: 20, left: 20 })
 
       Row() {
-        Text('Password').fontSize(20)
-        TextInput({ text: $$this.password, placeholder: 'Enter password' })
+        Text('密码').fontSize(20)
+        TextInput({ text: $$this.password, placeholder: '请输入密码' })
           .borderRadius(0)
           .padding({ left: 20 })
           .backgroundColor('#f5f5f5')
@@ -77,7 +77,7 @@ struct Registry {
       .border({ width: { bottom: 2 }, color: { bottom: '#eaeaea' }, style: { bottom: BorderStyle.Solid } })
       .padding({ top: 20, bottom: 20, left: 20 })
 
-      Button('Register Now', { type: ButtonType.Normal })
+      Button('立即注册', { type: ButtonType.Normal })
         .backgroundColor('#484a9c')
         .width('85%')
         .height('8%')
