@@ -1,0 +1,40 @@
+CREATE DATABASE IF NOT EXISTS healthy_app;
+USE healthy_app;
+
+CREATE TABLE IF NOT EXISTS user (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  username VARCHAR(100) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  phone VARCHAR(20) NOT NULL UNIQUE,
+  create_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS healthy_news (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(255),
+  content TEXT,
+  image_source TEXT,
+  reporter VARCHAR(100),
+  create_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS healthy (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT,
+  heart_rate VARCHAR(32),
+  max_rate VARCHAR(32),
+  state_rate VARCHAR(32),
+  lactic_acid_valve_heart_rate VARCHAR(32),
+  sleep_time VARCHAR(64),
+  blood_pressure VARCHAR(32),
+  create_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS sport (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT,
+  calorie VARCHAR(32),
+  average_heartbeat VARCHAR(32),
+  create_time VARCHAR(64)
+);
+
