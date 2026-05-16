@@ -1,18 +1,22 @@
 import { Font } from "@ohos.arkui.UIContext"
+import { router } from "@kit.ArkUI"
 import { categories, categories2, data, data2 } from "../common/utils/GetData";
 import { healthyDao } from "../database/HealthyBeanDao";
 import { Sport, sportDao } from "../database/SportBeanDao";
+import { VitalSign, vitalSignDao } from "../database/VitalSignDao";
 import Echarts from "./Echarts";
 import { EChartsOption } from "./ViewModel";
 
 @Component
 export default struct JianKang{
+  private readonly refreshIntervalMs: number = 5000
 
   @State categories:string[] = categories
   @State categories2:number[] = categories2
   @State cdata:number[] = data
   @State cdata2:number[] = data2
   @State count:number = 11
+  refreshTimer: number = -1
 
   aboutToAppear(): void {
 
@@ -24,46 +28,16 @@ export default struct JianKang{
 
     this.myEchart?.render(this.option)
     this.loadRemoteData()
+    this.refreshTimer = setInterval(() => {
+      this.loadRemoteData()
+    }, this.refreshIntervalMs)
+  }
 
-
-    setTimeout(()=>{
-      let axisData = new Date().toLocaleTimeString().replace(/^\D*/, '');
-      this.cdata.shift();
-      this.cdata.push(Math.round(Math.random() * 20+80 ));
-      this.cdata2.shift();
-      this.cdata2.push(Number((Math.random() * 10 + 10).toFixed(1)));
-      this.categories.shift();
-      this.categories.push(axisData);
-      this.categories2.shift();
-      this.categories2.push(this.count++);
-      this.option2.xAxis[0].data = this.categories
-      this.option2.xAxis[1].data = this.categories2
-
-      this.option2.series[0].data = this.cdata
-      this.option2.series[1].data = this.cdata2
-      this.myEchart2?.render(this.option2)
-    },1000)
-
-
-    setInterval(()=>{
-      let axisData = new Date().toLocaleTimeString().replace(/^\D*/, '');
-      this.cdata.shift();
-      this.cdata.push(Math.round(Math.random()  * 20+80));
-      this.cdata2.shift();
-      this.cdata2.push(Number((Math.random() * 10 + 10 ).toFixed(1)));
-      this.categories.shift();
-      this.categories.push(axisData);
-      this.categories2.shift();
-      this.categories2.push(this.count++);
-      this.option2.xAxis[0].data = this.categories
-      this.option2.xAxis[1].data = this.categories2
-
-      this.option2.series[0].data = this.cdata
-      this.option2.series[1].data = this.cdata2
-      this.myEchart2?.render(this.option2)
-
-    },5000)
-
+  aboutToDisappear(): void {
+    if (this.refreshTimer > 0) {
+      clearInterval(this.refreshTimer)
+      this.refreshTimer = -1
+    }
   }
 
   async loadRemoteData(): Promise<void> {
@@ -81,13 +55,25 @@ export default struct JianKang{
         this.myEchart?.render(this.option)
       }
 
-      if (healthy) {
+      const vitalSigns = await vitalSignDao.findRecentByUserId(userId, 10)
+      if (vitalSigns.length > 0) {
+        const orderedVitalSigns: VitalSign[] = vitalSigns.reverse()
+        this.option2.xAxis[0].data = orderedVitalSigns.map((item: VitalSign) =>
+          `${item.sample_time}`.split(' ').slice(-1)[0]
+        )
+        this.option2.series[0].data = orderedVitalSigns.map((item: VitalSign) =>
+          Number(item.systolic ?? 0)
+        )
+        this.option2.series[1].data = orderedVitalSigns.map((item: VitalSign) =>
+          Number(item.respiratory_rate ?? 0)
+        )
+        this.myEchart2?.render(this.option2)
+      } else if (healthy) {
         const bloodPressure = Number((healthy.blood_pressure ?? '0').split('/')[0])
-        const heartRate = Number(healthy.heart_rate ?? 0)
-        this.cdata[this.cdata.length - 1] = bloodPressure
-        this.cdata2[this.cdata2.length - 1] = heartRate
-        this.option2.series[0].data = this.cdata
-        this.option2.series[1].data = this.cdata2
+        const respiratoryRate = 16
+        this.option2.xAxis[0].data = [new Date().toLocaleTimeString()]
+        this.option2.series[0].data = [bloodPressure]
+        this.option2.series[1].data = [respiratoryRate]
         this.myEchart2?.render(this.option2)
       }
     } catch (error) {
@@ -226,6 +212,20 @@ export default struct JianKang{
             left:20,
             top:20
           })
+
+        Row() {
+          Blank()
+          Button('录入采样')
+            .height(34)
+            .fontSize(14)
+            .backgroundColor('#3f51b5')
+            .fontColor(Color.White)
+            .onClick(() => {
+              router.pushUrl({ url: 'pages/VitalSignInput' })
+            })
+        }
+        .width("100%")
+        .padding({ left: 10, right: 10 })
 
         Column(){
           Column({space:10}){

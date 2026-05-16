@@ -38,6 +38,33 @@ CREATE TABLE IF NOT EXISTS sport (
   create_time VARCHAR(64)
 );
 
+CREATE TABLE IF NOT EXISTS vital_sign (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  systolic INT,
+  diastolic INT,
+  respiratory_rate INT,
+  heart_rate INT,
+  sample_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_session (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  title VARCHAR(255),
+  create_time VARCHAR(64),
+  update_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_message (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  session_id INT NOT NULL,
+  role VARCHAR(32) NOT NULL,
+  content TEXT,
+  citations_json TEXT,
+  create_time VARCHAR(64)
+);
+
 INSERT INTO user (username, password, phone, create_time)
 SELECT * FROM (
   SELECT 'zhangsan', '123456', '13800001111', '2024-11-12'
@@ -101,3 +128,21 @@ SELECT * FROM (
   SELECT 1, '123', '109', '星期天'
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期天') LIMIT 1;
+
+INSERT INTO vital_sign (user_id, systolic, diastolic, respiratory_rate, heart_rate, sample_time)
+SELECT * FROM (
+  SELECT 1, 126, 83, 16, 101, '2026-05-15 09:30:00'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:00') LIMIT 1;
+
+INSERT INTO vital_sign (user_id, systolic, diastolic, respiratory_rate, heart_rate, sample_time)
+SELECT * FROM (
+  SELECT 1, 132, 86, 20, 116, '2026-05-15 09:30:05'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:05') LIMIT 1;
+
+INSERT INTO vital_sign (user_id, systolic, diastolic, respiratory_rate, heart_rate, sample_time)
+SELECT * FROM (
+  SELECT 1, 119, 79, 14, 90, '2026-05-15 09:30:10'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:10') LIMIT 1;

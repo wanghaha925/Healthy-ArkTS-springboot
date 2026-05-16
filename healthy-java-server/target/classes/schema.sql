@@ -38,3 +38,29 @@ CREATE TABLE IF NOT EXISTS sport (
   create_time VARCHAR(64)
 );
 
+CREATE TABLE IF NOT EXISTS vital_sign (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  systolic INT,
+  diastolic INT,
+  respiratory_rate INT,
+  heart_rate INT,
+  sample_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_session (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  title VARCHAR(255),
+  create_time VARCHAR(64),
+  update_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_message (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  session_id INT NOT NULL,
+  role VARCHAR(32) NOT NULL,
+  content TEXT,
+  citations_json TEXT,
+  create_time VARCHAR(64)
+);

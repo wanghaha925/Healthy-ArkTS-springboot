@@ -10,6 +10,8 @@
     "pages/GuardAlarmPage",
     "pages/ActivityDetail",
     "pages/DietDetailPage",
-    "pages/NewsDetailPage"
+    "pages/NewsDetailPage",
+    "pages/VitalSignInput",
+    "pages/AiChat"
   ]
 }

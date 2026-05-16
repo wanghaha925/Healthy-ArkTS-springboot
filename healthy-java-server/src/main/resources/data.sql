@@ -25,3 +25,9 @@ SELECT * FROM (
   SELECT 1, '230', '102', '星期一'
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期一') LIMIT 1;
+
+INSERT INTO vital_sign (user_id, systolic, diastolic, respiratory_rate, heart_rate, sample_time)
+SELECT * FROM (
+  SELECT 1, 126, 83, 16, 101, '2026-05-15 09:30:00'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:00') LIMIT 1;
