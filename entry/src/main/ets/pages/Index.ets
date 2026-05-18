@@ -5,16 +5,43 @@ import My from './My';
 import { ShengHuo } from './ShengHuo';
 import { YinShi } from './YinShi';
 
+class BallPosition {
+  x: number;
+  y: number;
+
+  constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+  }
+}
+
 @Entry
 @Component
 struct Index {
+  private readonly ballSize: number = 54;
+  private readonly ballMargin: number = 10;
+  private readonly bottomSafeGap: number = 90;
   @State fontColor: string = '#8a8a8a';
   @State selectedFontColor: string = '#d81e06';
   @State currentIndex: number = 0;
   @State selectedIndex: number = 0;
   @State ballX: number = 300;
   @State ballY: number = 620;
+  @State viewportWidth: number = 360;
+  @State viewportHeight: number = 760;
+  @State dragStartX: number = 300;
+  @State dragStartY: number = 620;
   private controller: TabsController = new TabsController();
+
+  private clampBallPosition(x: number, y: number): BallPosition {
+    const minX = this.ballMargin;
+    const maxX = Math.max(minX, this.viewportWidth - this.ballSize - this.ballMargin);
+    const minY = this.ballMargin;
+    const maxY = Math.max(minY, this.viewportHeight - this.ballSize - this.bottomSafeGap);
+    const nextX = Math.min(maxX, Math.max(minX, x));
+    const nextY = Math.min(maxY, Math.max(minY, y));
+    return new BallPosition(nextX, nextY);
+  }
 
   @Builder
   tabBuilder(index: number, name: string, imageUrl: Resource) {
@@ -76,29 +103,53 @@ struct Index {
       .height('100%')
       .backgroundColor(Color.White);
 
-      Button('AI')
-        .width(54)
-        .height(54)
-        .fontColor(Color.White)
-        .fontWeight(FontWeight.Bold)
-        .fontSize(18)
-        .backgroundColor('#3f51b5')
-        .borderRadius(27)
+      Image($r('app.media.robot'))
+        .width(this.ballSize)
+        .height(this.ballSize)
+        .borderRadius(this.ballSize / 2)
+        .objectFit(ImageFit.Cover)
+        .backgroundColor('#5B7CFA')
+        .border({ width: 2, color: '#FFFFFF' })
         .shadow({ color: '#33000000', radius: 10, offsetX: 0, offsetY: 2 })
         .position({ x: this.ballX, y: this.ballY })
         .gesture(
           PanGesture()
+            .onActionStart(() => {
+              this.dragStartX = this.ballX;
+              this.dragStartY = this.ballY;
+            })
             .onActionUpdate((event: GestureEvent) => {
-              this.ballX += event.offsetX;
-              this.ballY += event.offsetY;
+              const next = this.clampBallPosition(this.dragStartX + event.offsetX, this.dragStartY + event.offsetY);
+              this.ballX = next.x;
+              this.ballY = next.y;
+            })
+            .onActionEnd(() => {
+              const middle = this.viewportWidth / 2;
+              const stickLeft = this.ballX + this.ballSize / 2 < middle;
+              const targetX = stickLeft
+                ? this.ballMargin
+                : Math.max(this.ballMargin, this.viewportWidth - this.ballSize - this.ballMargin);
+              const next = this.clampBallPosition(targetX, this.ballY);
+              this.ballX = next.x;
+              this.ballY = next.y;
             })
         )
         .onClick(() => {
           router.pushUrl({ url: 'pages/AiChat' });
         });
     }
+    .onAreaChange((_: Area, current: Area) => {
+      const width = Number(current.width);
+      const height = Number(current.height);
+      if (width > 0 && height > 0) {
+        this.viewportWidth = width;
+        this.viewportHeight = height;
+        const next = this.clampBallPosition(this.ballX, this.ballY);
+        this.ballX = next.x;
+        this.ballY = next.y;
+      }
+    })
     .width('100%')
     .height('100%');
   }
 }
-

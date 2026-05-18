@@ -36,26 +36,35 @@ public class DeepSeekClient {
     @Value("${ai.glm.model:glm-4-flash}")
     private String glmModel;
 
-    public String chat(String userQuestion, String ragContext) {
+    public String chatWithRag(String userQuestion, String ragContext) {
+        String systemPrompt = "你是健康应用助手。优先基于检索上下文回答。"
+                + "如果上下文不足，请明确说明不确定，再补充一般性建议。"
+                + "不要编造用户数据。";
+        String userPrompt = "【检索上下文】\n" + ragContext + "\n\n【用户问题】\n" + userQuestion;
+        return chatInternal(systemPrompt, userPrompt, 0.2);
+    }
+
+    public String chatGeneral(String userQuestion) {
+        String systemPrompt = "你是健康应用助手。可以基于通用医学健康常识回答。"
+                + "若涉及诊断或用药，提醒用户以医生意见为准。";
+        return chatInternal(systemPrompt, userQuestion, 0.4);
+    }
+
+    private String chatInternal(String systemPrompt, String userPrompt, double temperature) {
         String baseUrl = resolveBaseUrl();
         String apiKey = resolveApiKey();
         String model = resolveModel();
-
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("AI API key is not configured");
         }
-
-        String systemPrompt = "你是健康应用助手。只基于给定的检索上下文回答。"
-                + "如果上下文没有足够信息，请明确说明“不确定”，并给出可执行建议。"
-                + "不要编造用户数据。";
 
         Map<String, Object> payload = Map.of(
                 "model", model,
                 "messages", List.of(
                         Map.of("role", "system", "content", systemPrompt),
-                        Map.of("role", "user", "content", "【检索上下文】\n" + ragContext + "\n\n【用户问题】\n" + userQuestion)
+                        Map.of("role", "user", "content", userPrompt)
                 ),
-                "temperature", 0.2
+                "temperature", temperature
         );
 
         HttpHeaders headers = new HttpHeaders();
@@ -63,10 +72,7 @@ public class DeepSeekClient {
         headers.setBearerAuth(apiKey);
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
 
-        ResponseEntity<Map> response = restTemplate.postForEntity(
-                baseUrl + "/chat/completions", request, Map.class
-        );
-
+        ResponseEntity<Map> response = restTemplate.postForEntity(baseUrl + "/chat/completions", request, Map.class);
         Map<?, ?> body = response.getBody();
         if (body == null || body.get("choices") == null) {
             throw new IllegalStateException("AI response is empty");

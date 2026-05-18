@@ -91,6 +91,10 @@ export default struct My {
         action: () => {
           // 1. 这里可以执行清除 token 等清理操作
           // AppStorage.setOrCreate('token', '');
+          AppStorage.setOrCreate('userId', 0);
+          AppStorage.setOrCreate('nickname', '未登录用户');
+          AppStorage.setOrCreate('aiSessionId', 0);
+          AppStorage.setOrCreate('aiSessionUserId', 0);
 
           // 2. 跳转回登录页
           router.replaceUrl({

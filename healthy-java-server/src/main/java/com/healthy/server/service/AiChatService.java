@@ -69,13 +69,16 @@ public class AiChatService {
         userMessage.setCitations_json("[]");
         aiChatMessageMapper.insert(userMessage);
 
-        RagRetrievalService.RagPack ragPack = ragRetrievalService.buildContext(
-                request.getUser_id(), request.getMessage(), maxContextItems
-        );
+        boolean dbQuestion = isDatabaseQuestion(request.getMessage());
+        RagRetrievalService.RagPack ragPack = dbQuestion
+                ? ragRetrievalService.buildContext(request.getUser_id(), request.getMessage(), maxContextItems)
+                : new RagRetrievalService.RagPack("", Collections.emptyList());
 
         String answer;
         try {
-            answer = deepSeekClient.chat(request.getMessage(), ragPack.context());
+            answer = dbQuestion
+                    ? deepSeekClient.chatWithRag(request.getMessage(), ragPack.context())
+                    : deepSeekClient.chatGeneral(request.getMessage());
         } catch (Exception ex) {
             log.error("AI chat failed: userId={}, sessionId={}", request.getUser_id(), sessionId, ex);
             answer = "AI 服务暂时不可用，请稍后重试。";
@@ -96,6 +99,21 @@ public class AiChatService {
         }
 
         return new AiChatResponse(sessionId, answer, ragPack.citations());
+    }
+
+    private boolean isDatabaseQuestion(String message) {
+        String q = message == null ? "" : message.toLowerCase();
+        String[] keywords = {
+                "我", "我的", "最近", "心率", "血压", "呼吸", "睡眠",
+                "运动", "卡路里", "健康数据", "体征", "采样", "记录",
+                "vital", "sport", "healthy", "user", "database", "db"
+        };
+        for (String keyword : keywords) {
+            if (q.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<AiChatMessageVO> getSessionMessages(Integer sessionId) {
@@ -198,4 +216,3 @@ public class AiChatService {
         }
     }
 }
-

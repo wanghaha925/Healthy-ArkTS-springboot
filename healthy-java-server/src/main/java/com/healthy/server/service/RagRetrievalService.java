@@ -42,17 +42,14 @@ public class RagRetrievalService {
         String lowerQ = question == null ? "" : question.toLowerCase(Locale.ROOT);
 
         UserEntity user = userMapper.selectById(userId);
-        if (user != null && (lowerQ.contains("我") || lowerQ.contains("用户") || lowerQ.contains("账号"))) {
+        if (user != null && (lowerQ.contains("我") || lowerQ.contains("用户") || lowerQ.contains("账号") || lowerQ.contains("手机号"))) {
             chunks.add(String.format("用户信息: id=%d, username=%s, phone=%s, create_time=%s",
                     user.getId(), user.getUsername(), user.getPhone(), user.getCreate_time()));
             citations.add(Map.of("source", "user", "id", user.getId(), "time", user.getCreate_time()));
         }
 
         List<SportEntity> sports = sportMapper.selectList(
-                new LambdaQueryWrapper<SportEntity>()
-                        .eq(SportEntity::getUser_id, userId)
-                        .orderByDesc(SportEntity::getId)
-                        .last("LIMIT 10")
+                new LambdaQueryWrapper<SportEntity>().eq(SportEntity::getUser_id, userId).orderByDesc(SportEntity::getId).last("LIMIT 10")
         );
         for (SportEntity sport : sports) {
             chunks.add(String.format("运动数据: id=%d, calorie=%s, average_heartbeat=%s, create_time=%s",
@@ -61,23 +58,16 @@ public class RagRetrievalService {
         }
 
         List<HealthyEntity> healthyList = healthyMapper.selectList(
-                new LambdaQueryWrapper<HealthyEntity>()
-                        .eq(HealthyEntity::getUser_id, userId)
-                        .orderByDesc(HealthyEntity::getId)
-                        .last("LIMIT 5")
+                new LambdaQueryWrapper<HealthyEntity>().eq(HealthyEntity::getUser_id, userId).orderByDesc(HealthyEntity::getId).last("LIMIT 5")
         );
         for (HealthyEntity healthy : healthyList) {
             chunks.add(String.format("健康摘要: id=%d, blood_pressure=%s, heart_rate=%s, sleep_time=%s, create_time=%s",
-                    healthy.getId(), healthy.getBlood_pressure(), healthy.getHeart_rate(), healthy.getSleep_time(),
-                    healthy.getCreate_time()));
+                    healthy.getId(), healthy.getBlood_pressure(), healthy.getHeart_rate(), healthy.getSleep_time(), healthy.getCreate_time()));
             citations.add(Map.of("source", "healthy", "id", healthy.getId(), "time", healthy.getCreate_time()));
         }
 
         List<VitalSignEntity> signs = vitalSignMapper.selectList(
-                new LambdaQueryWrapper<VitalSignEntity>()
-                        .eq(VitalSignEntity::getUser_id, userId)
-                        .orderByDesc(VitalSignEntity::getId)
-                        .last("LIMIT 30")
+                new LambdaQueryWrapper<VitalSignEntity>().eq(VitalSignEntity::getUser_id, userId).orderByDesc(VitalSignEntity::getId).last("LIMIT 30")
         );
         for (VitalSignEntity sign : signs) {
             chunks.add(String.format("生命体征: id=%d, systolic=%d, diastolic=%d, respiratory_rate=%d, heart_rate=%d, sample_time=%s",
@@ -86,8 +76,7 @@ public class RagRetrievalService {
             citations.add(Map.of("source", "vital_sign", "id", sign.getId(), "time", sign.getSample_time()));
         }
 
-        List<HealthyNewsEntity> newsList = healthyNewsMapper.selectList(new QueryWrapper<HealthyNewsEntity>()
-                .orderByDesc("id").last("LIMIT 5"));
+        List<HealthyNewsEntity> newsList = healthyNewsMapper.selectList(new QueryWrapper<HealthyNewsEntity>().orderByDesc("id").last("LIMIT 5"));
         for (HealthyNewsEntity news : newsList) {
             chunks.add(String.format("健康资讯: id=%d, title=%s, reporter=%s, create_time=%s",
                     news.getId(), news.getTitle(), news.getReporter(), news.getCreate_time()));
@@ -101,9 +90,7 @@ public class RagRetrievalService {
         if (citations.size() > cap) {
             citations = citations.subList(0, cap);
         }
-
-        String context = String.join("\n", chunks);
-        return new RagPack(context, citations);
+        return new RagPack(String.join("\n", chunks), citations);
     }
 
     private int safe(Integer value) {

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -E \"\\\\.\\(bak|old|orig|json5|ts|yml|properties\\)$\")",
+      "Bash(grep -v \":0$\")"
+    ]
+  }
+}

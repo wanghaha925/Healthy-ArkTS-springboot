@@ -11,6 +11,16 @@ export default struct AiChat {
   @State sessionId: number = 0;
 
   async aboutToAppear(): Promise<void> {
+    const currentUserId = AppStorage.get<number>('userId') ?? 1;
+    const sessionUserId = AppStorage.get<number>('aiSessionUserId') ?? 0;
+    if (sessionUserId !== currentUserId) {
+      this.sessionId = 0;
+      this.messages = [];
+      AppStorage.setOrCreate<number>('aiSessionId', 0);
+      AppStorage.setOrCreate<number>('aiSessionUserId', currentUserId);
+      return;
+    }
+
     const cached = AppStorage.get<number>('aiSessionId') ?? 0;
     this.sessionId = cached;
     if (this.sessionId > 0) {
@@ -46,13 +56,43 @@ export default struct AiChat {
       this.inputText = '';
       this.sessionId = res.session_id;
       AppStorage.setOrCreate<number>('aiSessionId', this.sessionId);
+      AppStorage.setOrCreate<number>('aiSessionUserId', userId);
       await this.loadHistory();
     } catch (error) {
-      this.errorText = '发送失败，请稍后重试';
-      console.error('send ai message failed', JSON.stringify(error));
+      const errMsg = `${error ?? ''}`;
+      if (errMsg.includes('session does not belong to current user') || errMsg.includes('session not found')) {
+        this.sessionId = 0;
+        AppStorage.setOrCreate<number>('aiSessionId', 0);
+        this.errorText = '会话已失效，已重置，请重新发送';
+      } else if (errMsg.includes('code=2300028') || errMsg.toLowerCase().includes('timeout')) {
+        this.errorText = '响应较慢，正在同步结果...';
+        // 后端可能已成功入库，延迟后拉取一次历史进行补偿
+        this.syncHistoryAfterTimeout();
+      } else {
+        const normalized = errMsg.replace('Error: ', '').trim();
+        this.errorText = normalized
+          ? `发送失败：${normalized}`
+          : '发送失败：网络请求异常，请检查设备与后端连通性';
+      }
+      console.error(`send ai message failed: ${errMsg}`);
     } finally {
       this.loading = false;
     }
+  }
+
+  private syncHistoryAfterTimeout(): void {
+    const delayMs = 3000;
+    setTimeout(async () => {
+      try {
+        if (this.sessionId > 0) {
+          await this.loadHistory();
+          if (this.errorText === '响应较慢，正在同步结果...') {
+            this.errorText = '';
+          }
+        }
+      } catch (_) {
+      }
+    }, delayMs);
   }
 
   @Builder
@@ -149,4 +189,3 @@ export default struct AiChat {
     .backgroundColor('#f7f8fa')
   }
 }
-

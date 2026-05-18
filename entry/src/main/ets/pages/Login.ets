@@ -27,6 +27,8 @@ struct Login {
 
       AppStorage.setOrCreate('userId', user.id!)
       AppStorage.setOrCreate('nickname', user.username)
+      AppStorage.setOrCreate('aiSessionId', 0)
+      AppStorage.setOrCreate('aiSessionUserId', user.id!)
 
       promptAction.showToast({ message: '登录成功' })
       setTimeout(() => {

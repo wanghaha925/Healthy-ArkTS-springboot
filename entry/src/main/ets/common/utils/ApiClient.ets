@@ -4,6 +4,18 @@ import ApiConfig from './ApiConfig';
 type HttpMethod = 'GET' | 'POST' | 'DELETE';
 
 class ApiClient {
+  private normalizeError(error: Object, url: string): Error {
+    const e = error as Record<string, Object>;
+    const code = e?.['code'];
+    const message = e?.['message'];
+    const data = e?.['data'];
+    const codeText = code !== undefined ? `code=${code}` : '';
+    const messageText = typeof message === 'string' ? message : '';
+    const dataText = data !== undefined ? `${data}` : '';
+    const detail = [codeText, messageText, dataText].filter((item: string) => item.length > 0).join(', ');
+    return new Error(detail ? `${detail} @ ${url}` : `request failed @ ${url}`);
+  }
+
   private toRequestMethod(method: HttpMethod): http.RequestMethod {
     if (method === 'POST') {
       return http.RequestMethod.POST;
@@ -24,8 +36,8 @@ class ApiClient {
         header: {
           'Content-Type': 'application/json'
         },
-        connectTimeout: 15000,
-        readTimeout: 15000,
+        connectTimeout: 30000,
+        readTimeout: 60000,
         extraData: body ? JSON.stringify(body) : '',
         expectDataType: http.HttpDataType.STRING
       });
@@ -43,6 +55,8 @@ class ApiClient {
 
       const parsed: Object = JSON.parse(payload) as Object;
       return parsed as T;
+    } catch (error) {
+      throw this.normalizeError(error as Object, url);
     } finally {
       client.destroy();
     }
