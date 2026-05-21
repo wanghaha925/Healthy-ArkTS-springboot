@@ -27,5 +27,11 @@ public class VitalSignController {
     public VitalSignEntity create(@RequestBody VitalSignEntity vitalSign) {
         return vitalSignService.create(vitalSign);
     }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Integer id) {
+        vitalSignService.delete(id);
+    }
 }
 

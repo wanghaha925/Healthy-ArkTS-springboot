@@ -1,6 +1,4 @@
-import { Font } from "@ohos.arkui.UIContext"
 import { router } from "@kit.ArkUI"
-import { categories, categories2, data, data2 } from "../common/utils/GetData";
 import { healthyDao } from "../database/HealthyBeanDao";
 import { Sport, sportDao } from "../database/SportBeanDao";
 import { VitalSign, vitalSignDao } from "../database/VitalSignDao";
@@ -9,24 +7,19 @@ import { EChartsOption } from "./ViewModel";
 
 @Component
 export default struct JianKang{
-  private readonly refreshIntervalMs: number = 5000
+  private readonly refreshIntervalMs: number = 15000
 
-  @State categories:string[] = categories
-  @State categories2:number[] = categories2
-  @State cdata:number[] = data
-  @State cdata2:number[] = data2
-  @State count:number = 11
+  @State heartRate: string = '--'
+  @State maxRate: string = '--'
+  @State stateRate: string = '--'
+  @State lacticAcidValveHeartRate: string = '--'
+  @State sleepTime: string = '--'
+  @State bloodPressure: string = '--/--'
+  @State isLoadingChart1: boolean = true
+  @State isLoadingChart2: boolean = true
   refreshTimer: number = -1
 
   aboutToAppear(): void {
-
-    //设置x轴数据
-    this.option.xAxis[0].data = ['星期一','星期二','星期三','星期四','星期五','星期六','星期天']
-    //设置y轴数据
-    this.option.series[0].data = [230,320,189,170,230,245,123]
-    this.option.series[1].data = [102,103,106,120,117,120,109]
-
-    this.myEchart?.render(this.option)
     this.loadRemoteData()
     this.refreshTimer = setInterval(() => {
       this.loadRemoteData()
@@ -47,12 +40,22 @@ export default struct JianKang{
       const sports = await sportDao.findAll()
       const userSports = sports.filter((item: Sport) => item.user_id === userId)
 
+      if (healthy) {
+        this.heartRate = healthy.heart_rate ?? '--'
+        this.maxRate = healthy.max_rate ?? '--'
+        this.stateRate = healthy.state_rate ?? '--'
+        this.lacticAcidValveHeartRate = healthy.lactic_acid_valve_heart_rate ?? '--'
+        this.sleepTime = healthy.sleep_time ?? '--'
+        this.bloodPressure = healthy.blood_pressure ?? '--/--'
+      }
+
       if (userSports.length > 0) {
         const ordered = userSports.reverse()
         this.option.xAxis[0].data = ordered.map((item: Sport) => item.create_time)
         this.option.series[0].data = ordered.map((item: Sport) => Number(item.calorie || 0))
         this.option.series[1].data = ordered.map((item: Sport) => Number(item.average_heartbeat || 0))
         this.myEchart?.render(this.option)
+        this.isLoadingChart1 = false
       }
 
       const vitalSigns = await vitalSignDao.findRecentByUserId(userId, 10)
@@ -68,16 +71,19 @@ export default struct JianKang{
           Number(item.respiratory_rate ?? 0)
         )
         this.myEchart2?.render(this.option2)
-      } else if (healthy) {
-        const bloodPressure = Number((healthy.blood_pressure ?? '0').split('/')[0])
-        const respiratoryRate = 16
+        this.isLoadingChart2 = false
+      } else if (healthy && healthy.blood_pressure) {
+        const bloodPressure = Number((healthy.blood_pressure ?? '0/0').split('/')[0])
         this.option2.xAxis[0].data = [new Date().toLocaleTimeString()]
         this.option2.series[0].data = [bloodPressure]
-        this.option2.series[1].data = [respiratoryRate]
+        this.option2.series[1].data = [0]
         this.myEchart2?.render(this.option2)
+        this.isLoadingChart2 = false
       }
     } catch (error) {
       console.error('Load remote health data failed', JSON.stringify(error))
+      this.isLoadingChart1 = false
+      this.isLoadingChart2 = false
     }
   }
 
@@ -156,28 +162,23 @@ export default struct JianKang{
     {
       type: 'category',
       boundaryGap: true,
-      data: categories
-    },
-    {
-      type: 'category',
-      boundaryGap: true,
-      data: categories2
+      data: []
     }
   ],
   yAxis: [
     {
       type: 'value',
       scale: true,
-      name: 'mmhg',
-      max: 30,
-      min: 0,
+      name: 'mmHg',
+      max: 200,
+      min: 60,
       boundaryGap: [0.2, 0.2]
     },
     {
       type: 'value',
       scale: true,
-      name: '秒/次',
-      max: 200,
+      name: '次/分',
+      max: 30,
       min: 0,
       boundaryGap: [0.2, 0.2]
     }
@@ -186,14 +187,14 @@ export default struct JianKang{
     {
       name: '血压',
       type: 'bar',
-      xAxisIndex: 1,
-      yAxisIndex: 1,
-      data: data
+      yAxisIndex: 0,
+      data: []
     },
     {
       name: '呼吸频率',
       type: 'line',
-      data: data2
+      yAxisIndex: 1,
+      data: []
     }
   ]
 };
@@ -212,20 +213,6 @@ export default struct JianKang{
             left:20,
             top:20
           })
-
-        Row() {
-          Blank()
-          Button('录入采样')
-            .height(34)
-            .fontSize(14)
-            .backgroundColor('#3f51b5')
-            .fontColor(Color.White)
-            .onClick(() => {
-              router.pushUrl({ url: 'pages/VitalSignInput' })
-            })
-        }
-        .width("100%")
-        .padding({ left: 10, right: 10 })
 
         Column(){
           Column({space:10}){
@@ -246,7 +233,7 @@ export default struct JianKang{
                 .width("100%")
 
               Text(){
-                Span("100")
+                Span(this.heartRate)
                   .fontWeight(FontWeight.Bold)
                 Span(" 次/分")
               }
@@ -264,7 +251,7 @@ export default struct JianKang{
                   .fontColor(Color.Gray)
 
                 Text(){
-                  Span("193")
+                  Span(this.maxRate)
                     .fontWeight(FontWeight.Bold)
                   Span(" 次/分")
                 }
@@ -277,7 +264,7 @@ export default struct JianKang{
                   .fontColor(Color.Gray)
 
                 Text(){
-                  Span("70")
+                  Span(this.stateRate)
                     .fontWeight(FontWeight.Bold)
                   Span(" 次/分")
                 }
@@ -290,7 +277,7 @@ export default struct JianKang{
                   .fontColor(Color.Gray)
 
                 Text(){
-                  Span("50")
+                  Span(this.lacticAcidValveHeartRate)
                     .fontWeight(FontWeight.Bold)
                   Span(" 次/分")
                 }
@@ -329,7 +316,7 @@ export default struct JianKang{
             .width("100%")
 
             Text(){
-              Span("8小时11分29秒")
+              Span(this.sleepTime)
                 .fontWeight(FontWeight.Bold)
                 .fontSize(16)
             }
@@ -363,7 +350,7 @@ export default struct JianKang{
             .width("100%")
 
             Text(){
-              Span("140/100")
+              Span(this.bloodPressure)
                 .fontWeight(FontWeight.Bold)
                 .fontSize(16)
               Span("高压/低压")
@@ -386,32 +373,100 @@ export default struct JianKang{
         .width("100%")
 
         Column(){
+          Row({ space: 10 }) {
+            Text('运动数据').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+            Button('添加数据')
+              .height(34)
+              .fontSize(14)
+              .backgroundColor('#3f51b5')
+              .fontColor(Color.White)
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/SportInput' })
+              })
+            Button('删除数据')
+              .height(34)
+              .fontSize(14)
+              .backgroundColor('#e53935')
+              .fontColor(Color.White)
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/SportManage' })
+              })
+          }
+          .width('100%')
+          .padding({ left: 10, right: 10, bottom: 6 })
+
           Column(){
-            Echarts({
-              eHeight: 300,
-              //回调
-              renderCallBack: (e: Echarts) => {
-                this.myEchart = e
-                //初次渲染组件，接口获取数据是异步此时this.option可能还没有新数据
-                this.myEchart.render(this.option)
+            if (this.isLoadingChart1) {
+              Column() {
+                Text('加载中...')
+                  .fontSize(14)
+                  .fontColor('#999')
+                  .margin({ top: 130 })
               }
-            })
+              .width('100%')
+              .height(300)
+              .justifyContent(FlexAlign.Center)
+            } else {
+              Echarts({
+                eHeight: 300,
+                //回调
+                renderCallBack: (e: Echarts) => {
+                  this.myEchart = e
+                  //初次渲染组件，接口获取数据是异步此时this.option可能还没有新数据
+                  this.myEchart.render(this.option)
+                }
+              })
+            }
           }
         }
         .padding(10)
         .width("100%")
 
         Column(){
+          Row({ space: 10 }) {
+            Text('血压 / 呼吸').fontSize(16).fontWeight(FontWeight.Bold).layoutWeight(1)
+            Button('添加数据')
+              .height(34)
+              .fontSize(14)
+              .backgroundColor('#3f51b5')
+              .fontColor(Color.White)
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/VitalSignInput' })
+              })
+            Button('删除数据')
+              .height(34)
+              .fontSize(14)
+              .backgroundColor('#e53935')
+              .fontColor(Color.White)
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/VitalSignManage' })
+              })
+          }
+          .width('100%')
+          .padding({ left: 10, right: 10, bottom: 6 })
+
           Column(){
-            Echarts({
-              eHeight: 400,
-              //回调
-              renderCallBack: (e: Echarts) => {
-                this.myEchart2 = e
-                //初次渲染组件，接口获取数据是异步此时this.option可能还没有新数据
-                this.myEchart2.render(this.option2)
+            if (this.isLoadingChart2) {
+              Column() {
+                Text('加载中...')
+                  .fontSize(14)
+                  .fontColor('#999')
+                  .margin({ top: 180 })
               }
-            })
+              .width('100%')
+              .height(400)
+              .justifyContent(FlexAlign.Center)
+            } else {
+              Echarts({
+                eHeight: 400,
+                //回调
+                renderCallBack: (e: Echarts) => {
+                  this.myEchart2 = e
+                  //初次渲染组件，接口获取数据是异步此时this.option可能还没有新数据
+                  this.myEchart2.render(this.option2)
+                }
+              })
+            }
           }
         }
         .padding(10)

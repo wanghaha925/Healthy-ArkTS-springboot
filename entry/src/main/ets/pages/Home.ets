@@ -26,6 +26,24 @@ export default struct Home{
     }
   }
 
+  // 获取图片资源（支持本地和网络图片）
+  getImageSource(source: string | undefined): string | Resource {
+    if (!source) {
+      return $r('app.media.startIcon') // 默认图片
+    }
+    // 如果是rawfile路径，转换为$rawfile
+    if (source.startsWith('rawfile/')) {
+      const path = source.replace('rawfile/', '')
+      return $rawfile(path)
+    }
+    // 如果是http/https，直接返回URL
+    if (source.startsWith('http://') || source.startsWith('https://')) {
+      return source
+    }
+    // 其他情况返回默认图片
+    return $r('app.media.startIcon')
+  }
+
   build() {
     Scroll(){
       Column({space:10}) {
@@ -78,7 +96,7 @@ export default struct Home{
             ForEach(this.filteredList, (item: HealthyNews) => {
                 ListItem(){
                   Row(){
-                    Image(item.image_source)
+                    Image(this.getImageSource(item.image_source))
                       .height(90)
                       .aspectRatio(1)
                       .objectFit(ImageFit.Cover)

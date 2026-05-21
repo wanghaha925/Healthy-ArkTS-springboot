@@ -12,6 +12,9 @@
     "pages/DietDetailPage",
     "pages/NewsDetailPage",
     "pages/VitalSignInput",
+    "pages/SportInput",
+    "pages/SportManage",
+    "pages/VitalSignManage",
     "pages/AiChat"
   ]
 }

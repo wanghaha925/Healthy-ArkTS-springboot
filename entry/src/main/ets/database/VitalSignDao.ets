@@ -30,6 +30,10 @@ class VitalSignDao {
     const created = await apiClient.post<VitalSign>('/vital-signs', vitalSign as object);
     return created.id ?? 0;
   }
+
+  delete(id: number): Promise<void> {
+    return apiClient.delete(`/vital-signs/${id}`);
+  }
 }
 
 export const vitalSignDao = new VitalSignDao();

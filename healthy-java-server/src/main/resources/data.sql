@@ -8,11 +8,21 @@ INSERT INTO healthy_news (title, content, image_source, reporter, create_time)
 SELECT * FROM (
   SELECT '夏季防暑指南：科学应对高温天气',
          '每日注意补水、避免高温时段长时间户外活动，并适当补充电解质。',
-         'https://bpic.588ku.com/templet_pic/21/06/22/80847cff2f03c1ef6915afcab6633ad2.jpg!/fw/750/quality/90/unsharp/true/compress/true',
+         'rawfile/news/summer_heat.jpg',
          '王雪梅',
          '2024-07-15 09:30:00'
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM healthy_news WHERE title = '夏季防暑指南：科学应对高温天气') LIMIT 1;
+
+INSERT INTO healthy_news (title, content, image_source, reporter, create_time)
+SELECT * FROM (
+  SELECT '食品安全进校园：校园餐厅文化',
+         '食品安全（food safety）指食品无毒、无害，符合应当有的营养要求，对人体健康不造成任何急性、亚急性或者慢性危害。根据倡导的食品安全定义，食品安全是"食物中有毒、有害物质对人体健康影响的公共卫生问题"。食品安全也是一门专门探讨在食品加工、存储、销售等过程中确保食品卫生及食用安全，降低疾病隐患，防范食物中毒的一个跨学科领域。',
+         'rawfile/news/food_safety.jpg',
+         '李明华',
+         '2024-07-16 10:00:00'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM healthy_news WHERE title = '食品安全进校园：校园餐厅文化') LIMIT 1;
 
 INSERT INTO healthy (user_id, heart_rate, max_rate, state_rate, lactic_acid_valve_heart_rate, sleep_time, blood_pressure, create_time)
 SELECT * FROM (

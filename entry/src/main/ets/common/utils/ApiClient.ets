@@ -31,16 +31,22 @@ class ApiClient {
     const url = `${ApiConfig.BASE_URL}${path}`;
 
     try {
-      const response: http.HttpResponse = await client.request(url, {
+      const hasBody = body !== undefined && body !== null;
+      const header: Record<string, string> = {};
+      if (hasBody) {
+        header['Content-Type'] = 'application/json';
+      }
+      const options: http.HttpRequestOptions = {
         method: this.toRequestMethod(method),
-        header: {
-          'Content-Type': 'application/json'
-        },
+        header: header,
         connectTimeout: 30000,
         readTimeout: 60000,
-        extraData: body ? JSON.stringify(body) : '',
         expectDataType: http.HttpDataType.STRING
-      });
+      };
+      if (hasBody) {
+        options.extraData = JSON.stringify(body);
+      }
+      const response: http.HttpResponse = await client.request(url, options);
 
       const status: number = Number(response.responseCode);
       const payload: string = `${response.result ?? ''}`;
@@ -49,11 +55,12 @@ class ApiClient {
         throw new Error(`HTTP ${status}: ${payload}`);
       }
 
-      if (!payload) {
+      const trimmed = payload.trim();
+      if (!trimmed || trimmed === 'undefined' || trimmed === 'null') {
         return undefined as T;
       }
 
-      const parsed: Object = JSON.parse(payload) as Object;
+      const parsed: Object = JSON.parse(trimmed) as Object;
       return parsed as T;
     } catch (error) {
       throw this.normalizeError(error as Object, url);

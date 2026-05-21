@@ -21,7 +21,7 @@ public class VitalSignService {
         if (userId == null) {
             return Collections.emptyList();
         }
-        int safeLimit = limit == null ? 10 : Math.max(1, Math.min(limit, 120));
+        int safeLimit = limit == null ? 10 : Math.max(1, Math.min(limit, 1000));
         return vitalSignMapper.selectList(
                 new LambdaQueryWrapper<VitalSignEntity>()
                         .eq(VitalSignEntity::getUser_id, userId)
@@ -36,6 +36,10 @@ public class VitalSignService {
         }
         vitalSignMapper.insert(vitalSign);
         return vitalSignMapper.selectById(vitalSign.getId());
+    }
+
+    public void delete(Integer id) {
+        vitalSignMapper.deleteById(id);
     }
 }
 
