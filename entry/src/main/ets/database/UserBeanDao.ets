@@ -26,6 +26,10 @@ class UserDao {
     return created.id ?? 0;
   }
 
+  update(id: number, patch: Partial<User>): Promise<User> {
+    return apiClient.put<User>(`/users/${id}`, patch as object);
+  }
+
   findByPhone(phone: string): Promise<User | undefined> {
     return apiClient.get<User | undefined>(`/users/phone/${encodeURIComponent(phone)}`);
   }

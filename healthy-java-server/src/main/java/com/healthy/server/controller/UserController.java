@@ -42,6 +42,11 @@ public class UserController {
         return userService.create(user);
     }
 
+    @PutMapping("/{id}")
+    public UserEntity update(@PathVariable Integer id, @RequestBody UserEntity user) {
+        return userService.update(id, user);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Integer id) {

@@ -46,6 +46,28 @@ public class UserService {
         return userMapper.selectById(user.getId());
     }
 
+    public UserEntity update(Integer id, UserEntity patch) {
+        UserEntity existing = userMapper.selectById(id);
+        if (existing == null) {
+            throw new IllegalArgumentException("user not found: " + id);
+        }
+        if (patch.getUsername() != null && !patch.getUsername().isBlank()) {
+            existing.setUsername(patch.getUsername());
+        }
+        if (patch.getPhone() != null && !patch.getPhone().isBlank()) {
+            UserEntity sameByPhone = findByPhone(patch.getPhone());
+            if (sameByPhone != null && !sameByPhone.getId().equals(id)) {
+                throw new IllegalArgumentException("phone already in use");
+            }
+            existing.setPhone(patch.getPhone());
+        }
+        if (patch.getPassword() != null && !patch.getPassword().isBlank()) {
+            existing.setPassword(patch.getPassword());
+        }
+        userMapper.updateById(existing);
+        return userMapper.selectById(id);
+    }
+
     public void delete(Integer id) {
         userMapper.deleteById(id);
     }

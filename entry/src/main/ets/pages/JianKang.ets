@@ -7,30 +7,22 @@ import { EChartsOption } from "./ViewModel";
 
 @Component
 export default struct JianKang{
-  private readonly refreshIntervalMs: number = 15000
+  @Prop @Watch('onRefreshTickChanged') refreshTick: number = 0
 
   @State heartRate: string = '--'
   @State maxRate: string = '--'
   @State stateRate: string = '--'
-  @State lacticAcidValveHeartRate: string = '--'
   @State sleepTime: string = '--'
   @State bloodPressure: string = '--/--'
   @State isLoadingChart1: boolean = true
   @State isLoadingChart2: boolean = true
-  refreshTimer: number = -1
 
   aboutToAppear(): void {
     this.loadRemoteData()
-    this.refreshTimer = setInterval(() => {
-      this.loadRemoteData()
-    }, this.refreshIntervalMs)
   }
 
-  aboutToDisappear(): void {
-    if (this.refreshTimer > 0) {
-      clearInterval(this.refreshTimer)
-      this.refreshTimer = -1
-    }
+  onRefreshTickChanged(): void {
+    this.loadRemoteData()
   }
 
   async loadRemoteData(): Promise<void> {
@@ -44,7 +36,6 @@ export default struct JianKang{
         this.heartRate = healthy.heart_rate ?? '--'
         this.maxRate = healthy.max_rate ?? '--'
         this.stateRate = healthy.state_rate ?? '--'
-        this.lacticAcidValveHeartRate = healthy.lactic_acid_valve_heart_rate ?? '--'
         this.sleepTime = healthy.sleep_time ?? '--'
         this.bloodPressure = healthy.blood_pressure ?? '--/--'
       }
@@ -54,9 +45,13 @@ export default struct JianKang{
         this.option.xAxis[0].data = ordered.map((item: Sport) => item.create_time)
         this.option.series[0].data = ordered.map((item: Sport) => Number(item.calorie || 0))
         this.option.series[1].data = ordered.map((item: Sport) => Number(item.average_heartbeat || 0))
-        this.myEchart?.render(this.option)
-        this.isLoadingChart1 = false
+      } else {
+        this.option.xAxis[0].data = []
+        this.option.series[0].data = []
+        this.option.series[1].data = []
       }
+      this.myEchart?.render(this.option)
+      this.isLoadingChart1 = false
 
       const vitalSigns = await vitalSignDao.findRecentByUserId(userId, 10)
       if (vitalSigns.length > 0) {
@@ -70,16 +65,13 @@ export default struct JianKang{
         this.option2.series[1].data = orderedVitalSigns.map((item: VitalSign) =>
           Number(item.respiratory_rate ?? 0)
         )
-        this.myEchart2?.render(this.option2)
-        this.isLoadingChart2 = false
-      } else if (healthy && healthy.blood_pressure) {
-        const bloodPressure = Number((healthy.blood_pressure ?? '0/0').split('/')[0])
-        this.option2.xAxis[0].data = [new Date().toLocaleTimeString()]
-        this.option2.series[0].data = [bloodPressure]
-        this.option2.series[1].data = [0]
-        this.myEchart2?.render(this.option2)
-        this.isLoadingChart2 = false
+      } else {
+        this.option2.xAxis[0].data = []
+        this.option2.series[0].data = []
+        this.option2.series[1].data = []
       }
+      this.myEchart2?.render(this.option2)
+      this.isLoadingChart2 = false
     } catch (error) {
       console.error('Load remote health data failed', JSON.stringify(error))
       this.isLoadingChart1 = false
@@ -258,6 +250,9 @@ export default struct JianKang{
                 .fontSize(16)
 
               }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
               Column({space:6}){
                 Text("静息心率")
                   .fontSize(14)
@@ -271,22 +266,10 @@ export default struct JianKang{
                 .fontSize(16)
 
               }
-              Column({space:6}){
-                Text("乳酸阀心率")
-                  .fontSize(14)
-                  .fontColor(Color.Gray)
-
-                Text(){
-                  Span(this.lacticAcidValveHeartRate)
-                    .fontWeight(FontWeight.Bold)
-                  Span(" 次/分")
-                }
-                .fontSize(16)
-
-              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
             }
             .width("100%")
-            .justifyContent(FlexAlign.SpaceBetween)
           }
           .padding(20)
           .width("100%")

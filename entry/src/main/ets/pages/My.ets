@@ -1,4 +1,5 @@
-import { router } from '@kit.ArkUI'
+import { promptAction, router } from '@kit.ArkUI'
+import { userDao } from '../database/UserBeanDao'
 
 class listItemType {
   icon: ResourceStr; // 使用 ResourceStr 兼容 string 和 Resource
@@ -19,6 +20,8 @@ export default struct My {
   @StorageProp('avatar2') avatar2: string = '';
 
   @State list: listItemType[] = [
+    new listItemType($rawfile('my/approve.png'), '修改资料', 'pages/ProfileEdit'),
+    new listItemType($rawfile('my/approve.png'), '我的订单', 'pages/MyOrders'),
     new listItemType($rawfile('my/approve.png'), '用户服务协议', 'pages/person/XieYi'),
     new listItemType($rawfile('my/meeting.png'), '隐私条款', 'pages/person/YinSi'),
     new listItemType($rawfile('my/information.png'), '关于我们', 'pages/person/GuanYu'),
@@ -105,6 +108,50 @@ export default struct My {
     })
   }
 
+  // --- 逻辑：处理注销账号（删除用户）---
+  handleDeleteAccount() {
+    AlertDialog.show({
+      title: '注销账号',
+      message: '注销后账号将被永久删除，且无法恢复。是否继续？',
+      autoCancel: true,
+      alignment: DialogAlignment.Center,
+      offset: { dx: 0, dy: -20 },
+      gridCount: 4,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+          console.info('取消注销')
+        }
+      },
+      secondaryButton: {
+        value: '确认注销',
+        fontColor: '#D94841',
+        action: async () => {
+          const userId = AppStorage.get<number>('userId') ?? 0
+          if (userId <= 0) {
+            promptAction.showToast({ message: '未登录，无需注销' })
+            return
+          }
+          try {
+            await userDao.delete(userId)
+            AppStorage.setOrCreate('userId', 0)
+            AppStorage.setOrCreate('nickname', '未登录用户')
+            AppStorage.setOrCreate('aiSessionId', 0)
+            AppStorage.setOrCreate('aiSessionUserId', 0)
+            promptAction.showToast({ message: '账号已注销' })
+            setTimeout(() => {
+              router.replaceUrl({ url: 'pages/Login' })
+            }, 400)
+          } catch (error) {
+            const msg = (error as Error)?.message ?? JSON.stringify(error)
+            console.error('delete account failed', msg)
+            promptAction.showToast({ message: `注销失败: ${msg}`, duration: 5000 })
+          }
+        }
+      }
+    })
+  }
+
   build() {
     Column() {
       // --- 顶部区域 ---
@@ -167,6 +214,13 @@ export default struct My {
           })
         }
         .margin({ top: 20 }) // 与上方列表拉开一点距离，区分功能区
+
+        // 渲染注销账号 (危险操作，单独处理)
+        ListItem() {
+          this.listBuilder('注销账号', $r("app.media.loginout"), () => {
+            this.handleDeleteAccount()
+          })
+        }
       }
       .width('92%') // 稍微收窄一点，做成卡片悬浮感
       .layoutWeight(1)

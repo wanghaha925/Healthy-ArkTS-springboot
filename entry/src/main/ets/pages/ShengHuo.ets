@@ -1,4 +1,6 @@
 import { router, promptAction } from '@kit.ArkUI';
+import { Sport, sportDao } from '../database/SportBeanDao';
+import { Sleep, sleepDao } from '../database/SleepDao';
 
 // --- 1. 定义简单的数据模型 ---
 class ToolItem {
@@ -37,9 +39,13 @@ export class Article {
 }
 @Component
 export struct ShengHuo {
+  @Prop @Watch('onRefreshTickChanged') refreshTick: number = 0;
   // --- 状态变量 ---
-  @State stepCount: number = 5432; // 模拟步数
-  @State stepGoal: number = 8000;
+  @State todayCalorie: number = 0;     // 今日消耗卡路里
+  @State todayCount: number = 0;        // 今日训练次数
+  @State avgHeartbeat: number = 0;      // 今日平均心率
+  @State hasTodayData: boolean = false; // 今天是否有运动数据
+  private readonly calorieGoal: number = 500;
   @State waterCount: number = 3;   // 模拟喝水杯数
 
   // BMI 计算弹窗相关状态
@@ -50,13 +56,56 @@ export struct ShengHuo {
   @State bmiStatus: string = '';
   @State bmiStatusColor: string = '#333';
 
+  // 睡眠记录弹窗相关状态
+  @State showSleepDialog: boolean = false;
+  @State sleepHours: string = '';
+  @State sleepMinutes: string = '';
+  @State sleepSaving: boolean = false;
+
   // 工具栏数据
   @State tools: ToolItem[] = [
     new ToolItem('喝水打卡', '💧', '#E3F2FD', ''), // 点击逻辑单独处理
     new ToolItem('睡眠记录', '🌙', '#EDE7F6', ''),
     new ToolItem('BMI计算', '⚖️', '#E8F5E9', 'pages/BMICalculator'), // 假设有这个页
-    new ToolItem('心情日记', '📔', '#FFF3E0', ''),
+    new ToolItem('添加设备', '🛒', '#FFEBEE', 'pages/DeviceStore'),
   ];
+
+  aboutToAppear(): void {
+    this.loadTodaySport();
+  }
+
+  onRefreshTickChanged(): void {
+    this.loadTodaySport();
+  }
+
+  async loadTodaySport(): Promise<void> {
+    try {
+      const userId = AppStorage.get<number>('userId') ?? 1;
+      const all = await sportDao.findAll();
+      const todayPrefix = new Date().toISOString().slice(0, 10);
+      const todayList = all.filter((s: Sport) =>
+        s.user_id === userId &&
+        typeof s.create_time === 'string' &&
+        s.create_time.startsWith(todayPrefix)
+      );
+      if (todayList.length > 0) {
+        this.todayCalorie = todayList.reduce((sum: number, s: Sport) => sum + Number(s.calorie || 0), 0);
+        this.todayCount = todayList.length;
+        this.avgHeartbeat = Math.round(
+          todayList.reduce((sum: number, s: Sport) => sum + Number(s.average_heartbeat || 0), 0) / todayList.length
+        );
+        this.hasTodayData = true;
+      } else {
+        this.todayCalorie = 0;
+        this.todayCount = 0;
+        this.avgHeartbeat = 0;
+        this.hasTodayData = false;
+      }
+    } catch (error) {
+      console.error('Load today sport failed', JSON.stringify(error));
+      this.hasTodayData = false;
+    }
+  }
 
   // --- 更新：包含网络图片和详细内容的数据 ---
   @State newsList: Article[] = [
@@ -138,6 +187,11 @@ export struct ShengHuo {
       if (this.showBMIDialog) {
         this.BMIDialog()
       }
+
+      // 睡眠记录弹窗遮罩层
+      if (this.showSleepDialog) {
+        this.SleepDialog()
+      }
     }
     .width('100%')
     .height('100%')
@@ -168,17 +222,17 @@ export struct ShengHuo {
             .style({ strokeWidth: 10 })
 
           // 进度环
-          Progress({ value: this.stepCount, total: this.stepGoal, type: ProgressType.Ring })
+          Progress({ value: this.todayCalorie, total: this.calorieGoal, type: ProgressType.Ring })
             .width(120)
             .color(Color.White)
             .style({ strokeWidth: 10 })
 
           // 中间文字
           Column() {
-            Text("今日步数")
+            Text("今日卡路里")
               .fontSize(12)
               .fontColor('rgba(255,255,255,0.8)')
-            Text(this.stepCount.toString())
+            Text(this.hasTodayData ? this.todayCalorie.toString() : '--')
               .fontSize(24)
               .fontWeight(FontWeight.Bold)
               .fontColor(Color.White)
@@ -188,8 +242,24 @@ export struct ShengHuo {
 
         // 右侧：数据概览
         Column({ space: 15 }) {
-          this.MiniStat("消耗 (kcal)", "324")
-          this.MiniStat("距离 (km)", "3.5")
+          Column() {
+            Text(this.hasTodayData ? this.todayCount.toString() : '--')
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(Color.White)
+            Text("训练次数")
+              .fontSize(12)
+              .fontColor('rgba(255,255,255,0.7)')
+          }
+          Column() {
+            Text(this.hasTodayData ? this.avgHeartbeat.toString() : '--')
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(Color.White)
+            Text("平均心率")
+              .fontSize(12)
+              .fontColor('rgba(255,255,255,0.7)')
+          }
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Center)
@@ -366,12 +436,46 @@ export struct ShengHuo {
     } else if (title === 'BMI计算') {
       // 显示 BMI 计算弹窗
       this.showBMIDialog = true;
+    } else if (title === '睡眠记录') {
+      this.showSleepDialog = true;
     } else if (url) {
       // 路由跳转
-      // router.pushUrl({ url: url })
-      promptAction.showToast({ message: `即将跳转到: ${title}` });
+      router.pushUrl({ url: url });
     } else {
       promptAction.showToast({ message: `${title} 功能开发中...` });
+    }
+  }
+
+  async saveSleep(): Promise<void> {
+    const h = parseInt(this.sleepHours || '0', 10);
+    const m = parseInt(this.sleepMinutes || '0', 10);
+    if (isNaN(h) || isNaN(m) || h < 0 || m < 0) {
+      promptAction.showToast({ message: '请输入合法的时长' });
+      return;
+    }
+    const total = h * 60 + m;
+    if (total <= 0) {
+      promptAction.showToast({ message: '请输入有效时长' });
+      return;
+    }
+    if (total > 24 * 60) {
+      promptAction.showToast({ message: '时长不能超过 24 小时' });
+      return;
+    }
+    this.sleepSaving = true;
+    try {
+      const userId = AppStorage.get<number>('userId') ?? 1;
+      await sleepDao.insert(new Sleep(userId, total));
+      promptAction.showToast({ message: '已记录' });
+      this.showSleepDialog = false;
+      this.sleepHours = '';
+      this.sleepMinutes = '';
+    } catch (error) {
+      const msg = (error as Error)?.message ?? JSON.stringify(error);
+      console.error('save sleep failed', msg);
+      promptAction.showToast({ message: `保存失败: ${msg}`, duration: 4000 });
+    } finally {
+      this.sleepSaving = false;
     }
   }
 
@@ -532,5 +636,97 @@ export struct ShengHuo {
     .onClick(() => {
       // 点击遮罩层关闭（可选）
     })
+  }
+
+  // --- 组件：睡眠记录弹窗 ---
+  @Builder SleepDialog() {
+    Column() {
+      Column({ space: 16 }) {
+        // 标题栏
+        Row() {
+          Text('🌙 睡眠记录')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+          Blank()
+          Text('✕')
+            .fontSize(20)
+            .fontColor('#999')
+            .onClick(() => {
+              if (this.sleepSaving) {
+                return;
+              }
+              this.showSleepDialog = false;
+              this.sleepHours = '';
+              this.sleepMinutes = '';
+            })
+        }
+        .width('100%')
+
+        Divider().color('#eee').height(1)
+
+        Text('记录昨晚的睡眠时长')
+          .fontSize(13)
+          .fontColor('#888')
+          .width('100%')
+
+        // 小时输入
+        Row() {
+          Text('小时')
+            .fontSize(15)
+            .fontColor('#666')
+            .width(90)
+          TextInput({ placeholder: '如 8', text: this.sleepHours })
+            .type(InputType.Number)
+            .layoutWeight(1)
+            .height(44)
+            .borderRadius(8)
+            .backgroundColor('#F5F5F5')
+            .onChange((value: string) => {
+              this.sleepHours = value;
+            })
+        }
+        .width('100%')
+
+        // 分钟输入
+        Row() {
+          Text('分钟')
+            .fontSize(15)
+            .fontColor('#666')
+            .width(90)
+          TextInput({ placeholder: '如 30', text: this.sleepMinutes })
+            .type(InputType.Number)
+            .layoutWeight(1)
+            .height(44)
+            .borderRadius(8)
+            .backgroundColor('#F5F5F5')
+            .onChange((value: string) => {
+              this.sleepMinutes = value;
+            })
+        }
+        .width('100%')
+
+        // 保存按钮
+        Button(this.sleepSaving ? '保存中...' : '保存')
+          .width('100%')
+          .height(48)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .backgroundColor('#A214DF')
+          .borderRadius(24)
+          .enabled(!this.sleepSaving)
+          .onClick(() => {
+            this.saveSleep();
+          })
+      }
+      .width('85%')
+      .padding(24)
+      .backgroundColor(Color.White)
+      .borderRadius(20)
+      .shadow({ radius: 20, color: 'rgba(0,0,0,0.15)', offsetY: 10 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('rgba(0,0,0,0.5)')
+    .justifyContent(FlexAlign.Center)
   }
 }

@@ -18,13 +18,22 @@ export default struct AiChat {
       this.messages = [];
       AppStorage.setOrCreate<number>('aiSessionId', 0);
       AppStorage.setOrCreate<number>('aiSessionUserId', currentUserId);
-      return;
+    } else {
+      const cached = AppStorage.get<number>('aiSessionId') ?? 0;
+      this.sessionId = cached;
+      if (this.sessionId > 0) {
+        await this.loadHistory();
+      }
     }
 
-    const cached = AppStorage.get<number>('aiSessionId') ?? 0;
-    this.sessionId = cached;
-    if (this.sessionId > 0) {
-      await this.loadHistory();
+    const params = router.getParams() as Record<string, Object> | undefined;
+    const presetPrompt = params?.['presetPrompt'] as string | undefined;
+    const autoSend = params?.['autoSend'] as boolean | undefined;
+    if (presetPrompt && presetPrompt.length > 0) {
+      this.inputText = presetPrompt;
+      if (autoSend === true) {
+        await this.send();
+      }
     }
   }
 

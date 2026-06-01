@@ -26,6 +26,17 @@
       },
       {
         "name": "ohos.permission.INTERNET"
+      },
+      // 扫码支付：调用 ScanKit 打开相机
+      {
+        "name": "ohos.permission.CAMERA",
+        "reason": "$string:camera_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
       }
     ],
     "abilities": [

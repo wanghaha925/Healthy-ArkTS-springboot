@@ -1,7 +1,7 @@
 ﻿import http from '@ohos.net.http';
 import ApiConfig from './ApiConfig';
 
-type HttpMethod = 'GET' | 'POST' | 'DELETE';
+type HttpMethod = 'GET' | 'POST' | 'DELETE' | 'PUT';
 
 class ApiClient {
   private normalizeError(error: Object, url: string): Error {
@@ -22,6 +22,9 @@ class ApiClient {
     }
     if (method === 'DELETE') {
       return http.RequestMethod.DELETE;
+    }
+    if (method === 'PUT') {
+      return http.RequestMethod.PUT;
     }
     return http.RequestMethod.GET;
   }
@@ -75,6 +78,10 @@ class ApiClient {
 
   post<T>(path: string, body: object): Promise<T> {
     return this.request<T>(path, 'POST', body);
+  }
+
+  put<T>(path: string, body: object): Promise<T> {
+    return this.request<T>(path, 'PUT', body);
   }
 
   delete(path: string): Promise<void> {

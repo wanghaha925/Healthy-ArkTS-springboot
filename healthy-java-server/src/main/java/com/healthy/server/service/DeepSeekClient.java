@@ -36,6 +36,15 @@ public class DeepSeekClient {
     @Value("${ai.glm.model:glm-4-flash}")
     private String glmModel;
 
+    @Value("${ai.nvidia.base-url:https://integrate.api.nvidia.com/v1}")
+    private String nvidiaBaseUrl;
+
+    @Value("${ai.nvidia.api-key:}")
+    private String nvidiaApiKey;
+
+    @Value("${ai.nvidia.model:stepfun-ai/step-3.5-flash}")
+    private String nvidiaModel;
+
     public String chatWithRag(String userQuestion, String ragContext) {
         String systemPrompt = "你是健康应用助手。优先基于检索上下文回答。"
                 + "如果上下文不足，请明确说明不确定，再补充一般性建议。"
@@ -90,15 +99,33 @@ public class DeepSeekClient {
     }
 
     private String resolveBaseUrl() {
-        return "glm".equalsIgnoreCase(provider) ? glmBaseUrl : deepseekBaseUrl;
+        if ("glm".equalsIgnoreCase(provider)) {
+            return glmBaseUrl;
+        }
+        if ("nvidia".equalsIgnoreCase(provider)) {
+            return nvidiaBaseUrl;
+        }
+        return deepseekBaseUrl;
     }
 
     private String resolveApiKey() {
-        return "glm".equalsIgnoreCase(provider) ? glmApiKey : deepseekApiKey;
+        if ("glm".equalsIgnoreCase(provider)) {
+            return glmApiKey;
+        }
+        if ("nvidia".equalsIgnoreCase(provider)) {
+            return nvidiaApiKey;
+        }
+        return deepseekApiKey;
     }
 
     private String resolveModel() {
-        return "glm".equalsIgnoreCase(provider) ? glmModel : deepseekModel;
+        if ("glm".equalsIgnoreCase(provider)) {
+            return glmModel;
+        }
+        if ("nvidia".equalsIgnoreCase(provider)) {
+            return nvidiaModel;
+        }
+        return deepseekModel;
     }
 }
 

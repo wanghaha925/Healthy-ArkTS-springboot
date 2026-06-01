@@ -15,6 +15,10 @@
     "pages/SportInput",
     "pages/SportManage",
     "pages/VitalSignManage",
-    "pages/AiChat"
+    "pages/AiChat",
+    "pages/DeviceStore",
+    "pages/MyDevices",
+    "pages/MyOrders",
+    "pages/ProfileEdit"
   ]
 }

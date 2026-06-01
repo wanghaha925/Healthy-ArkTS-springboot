@@ -25,6 +25,8 @@ struct Index {
   @State selectedFontColor: string = '#d81e06';
   @State currentIndex: number = 0;
   @State selectedIndex: number = 0;
+  @State refreshHealthTick: number = 0;
+  @State refreshShengHuoTick: number = 0;
   @State ballX: number = 300;
   @State ballY: number = 620;
   @State viewportWidth: number = 360;
@@ -41,6 +43,15 @@ struct Index {
     const nextX = Math.min(maxX, Math.max(minX, x));
     const nextY = Math.min(maxY, Math.max(minY, y));
     return new BallPosition(nextX, nextY);
+  }
+
+  onPageShow(): void {
+    if (this.currentIndex === 2) {
+      this.refreshHealthTick++;
+    }
+    if (this.currentIndex === 3) {
+      this.refreshShengHuoTick++;
+    }
   }
 
   @Builder
@@ -73,12 +84,12 @@ struct Index {
           .align(Alignment.Top);
 
         TabContent() {
-          JianKang();
+          JianKang({ refreshTick: this.refreshHealthTick });
         }.tabBar(this.tabBuilder(2, '人体数据监测', $r('app.media.healthy')))
           .align(Alignment.Top);
 
         TabContent() {
-          ShengHuo();
+          ShengHuo({ refreshTick: this.refreshShengHuoTick });
         }.tabBar(this.tabBuilder(3, '健康生活', $r('app.media.shenghuo')))
           .align(Alignment.Top);
 
@@ -93,6 +104,12 @@ struct Index {
       .animationDuration(0)
       .onChange((index: number) => {
         this.currentIndex = index;
+        if (index === 2) {
+          this.refreshHealthTick++;
+        }
+        if (index === 3) {
+          this.refreshShengHuoTick++;
+        }
       })
       .onAnimationStart((index: number, targetIndex: number) => {
         if (index !== targetIndex) {
