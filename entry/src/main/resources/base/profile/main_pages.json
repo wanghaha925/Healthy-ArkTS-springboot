@@ -19,6 +19,7 @@
     "pages/DeviceStore",
     "pages/MyDevices",
     "pages/MyOrders",
-    "pages/ProfileEdit"
+    "pages/ProfileEdit",
+    "pages/MyFavorites"
   ]
 }

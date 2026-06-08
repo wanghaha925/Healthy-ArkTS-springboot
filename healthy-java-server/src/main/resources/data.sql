@@ -66,8 +66,92 @@ SELECT * FROM (
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期一') LIMIT 1;
 
+INSERT INTO sport (user_id, calorie, average_heartbeat, create_time)
+SELECT * FROM (
+  SELECT 1, '320', '103', '星期二'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期二') LIMIT 1;
+
+INSERT INTO sport (user_id, calorie, average_heartbeat, create_time)
+SELECT * FROM (
+  SELECT 1, '189', '106', '星期三'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期三') LIMIT 1;
+
+INSERT INTO sport (user_id, calorie, average_heartbeat, create_time)
+SELECT * FROM (
+  SELECT 1, '170', '120', '星期四'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期四') LIMIT 1;
+
+INSERT INTO sport (user_id, calorie, average_heartbeat, create_time)
+SELECT * FROM (
+  SELECT 1, '230', '117', '星期五'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期五') LIMIT 1;
+
+INSERT INTO sport (user_id, calorie, average_heartbeat, create_time)
+SELECT * FROM (
+  SELECT 1, '245', '120', '星期六'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期六') LIMIT 1;
+
+INSERT INTO sport (user_id, calorie, average_heartbeat, create_time)
+SELECT * FROM (
+  SELECT 1, '123', '109', '星期天'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM sport WHERE user_id = 1 AND create_time = '星期天') LIMIT 1;
+
 INSERT INTO vital_sign (user_id, systolic, diastolic, respiratory_rate, heart_rate, sample_time)
 SELECT * FROM (
   SELECT 1, 126, 83, 16, 101, '2026-05-15 09:30:00'
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:00') LIMIT 1;
+
+INSERT INTO vital_sign (user_id, systolic, diastolic, respiratory_rate, heart_rate, sample_time)
+SELECT * FROM (
+  SELECT 1, 132, 86, 20, 116, '2026-05-15 09:30:05'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:05') LIMIT 1;
+
+INSERT INTO vital_sign (user_id, systolic, diastolic, respiratory_rate, heart_rate, sample_time)
+SELECT * FROM (
+  SELECT 1, 119, 79, 14, 90, '2026-05-15 09:30:10'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:10') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '低盐低脂', '每日食盐摄入量不超过5克，烹饪时少油炸，多蒸煮。', '核心', '#4CAF50', '🧂'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '低盐低脂') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '规律三餐', '早餐要吃好，午餐要吃饱，晚餐要吃少。睡前3小时尽量不进食。', '习惯', '#2196F3', '🍱'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '规律三餐') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '控糖限酒', '减少含糖饮料摄入，过量饮酒会增加肝脏负担，建议戒烟限酒。', '警告', '#FF5722', '🍷'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '控糖限酒') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '优质蛋白', '多摄入鱼、虾、蛋、奶及豆制品，补充身体所需氨基酸。', '营养', '#9C27B0', '🥚'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '优质蛋白') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '果蔬充足', '每天保证"一斤菜，半斤果"，深色蔬菜应占一半以上。', '推荐', '#8BC34A', '🥦'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '果蔬充足') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '足量饮水', '成年人每日饮水量建议1500-1700毫升，少量多次，白开水最佳。', '习惯', '#03A9F4', '💧'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '足量饮水') LIMIT 1;

@@ -86,6 +86,22 @@ CREATE TABLE IF NOT EXISTS sleep (
   record_time VARCHAR(64)
 );
 
+CREATE TABLE IF NOT EXISTS diet_advice (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(255),
+  content TEXT,
+  tag VARCHAR(32),
+  color VARCHAR(16),
+  emoji VARCHAR(16)
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS diet_favorite (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  advice_id INT NOT NULL,
+  create_time VARCHAR(64)
+);
+
 INSERT INTO user (username, password, phone, create_time)
 SELECT * FROM (
   SELECT 'zhangsan', '123456', '13800001111', '2024-11-12'
@@ -207,3 +223,39 @@ SELECT * FROM (
   SELECT 1, 119, 79, 14, 90, '2026-05-15 09:30:10'
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM vital_sign WHERE user_id = 1 AND sample_time = '2026-05-15 09:30:10') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '低盐低脂', '每日食盐摄入量不超过5克，烹饪时少油炸，多蒸煮。', '核心', '#4CAF50', '🧂'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '低盐低脂') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '规律三餐', '早餐要吃好，午餐要吃饱，晚餐要吃少。睡前3小时尽量不进食。', '习惯', '#2196F3', '🍱'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '规律三餐') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '控糖限酒', '减少含糖饮料摄入，过量饮酒会增加肝脏负担，建议戒烟限酒。', '警告', '#FF5722', '🍷'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '控糖限酒') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '优质蛋白', '多摄入鱼、虾、蛋、奶及豆制品，补充身体所需氨基酸。', '营养', '#9C27B0', '🥚'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '优质蛋白') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '果蔬充足', '每天保证"一斤菜，半斤果"，深色蔬菜应占一半以上。', '推荐', '#8BC34A', '🥦'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '果蔬充足') LIMIT 1;
+
+INSERT INTO diet_advice (title, content, tag, color, emoji)
+SELECT * FROM (
+  SELECT '足量饮水', '成年人每日饮水量建议1500-1700毫升，少量多次，白开水最佳。', '习惯', '#03A9F4', '💧'
+) AS tmp
+WHERE NOT EXISTS (SELECT 1 FROM diet_advice WHERE title = '足量饮水') LIMIT 1;

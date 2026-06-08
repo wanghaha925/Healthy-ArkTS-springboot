@@ -64,3 +64,40 @@ CREATE TABLE IF NOT EXISTS ai_chat_message (
   citations_json TEXT,
   create_time VARCHAR(64)
 );
+
+CREATE TABLE IF NOT EXISTS user_device (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  device_name VARCHAR(100),
+  device_brand VARCHAR(100),
+  device_price VARCHAR(32),
+  device_image VARCHAR(255),
+  purchase_time VARCHAR(64),
+  order_no VARCHAR(64),
+  pay_status INT DEFAULT 0,
+  pay_method VARCHAR(32),
+  pay_token VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS sleep (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  duration_minutes INT NOT NULL,
+  record_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS diet_advice (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(255),
+  content TEXT,
+  tag VARCHAR(32),
+  color VARCHAR(16),
+  emoji VARCHAR(16)
+) DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS diet_favorite (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  advice_id INT NOT NULL,
+  create_time VARCHAR(64)
+);

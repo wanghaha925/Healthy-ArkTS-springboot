@@ -1,6 +1,7 @@
 ﻿// DietDetailPage.ets
-import { router } from '@kit.ArkUI';
+import { router, promptAction } from '@kit.ArkUI';
 import { aiChatDao } from '../database/AiChatDao';
+import { dietFavoriteDao } from '../database/DietFavoriteDao';
 
 // 必须确保能引用到 DietAdvice 类，建议将 DietAdvice 单独放一个文件导出
 // 这里为了演示，先重新声明一下接口，实际项目中请引用公共定义
@@ -29,11 +30,54 @@ struct DietDetailPage {
   @State aiLoading: boolean = false;
   @State aiError: string = '';
 
+  // 收藏状态（diet_favorite，按当前登录用户隔离）
+  @State isFavorite: boolean = false;
+
   aboutToAppear() {
     // 获取路由参数
     const params = router.getParams() as Record<string, DietAdviceParams>;
     if (params && params.advice) {
       this.advice = params.advice;
+    }
+    this.loadFavoriteState();
+  }
+
+  // 查询当前建议是否已被当前用户收藏
+  private loadFavoriteState(): void {
+    if (!this.advice || !this.advice.id) {
+      return;
+    }
+    const userId = AppStorage.get<number>('userId') ?? 1;
+    dietFavoriteDao.favoriteIds(userId).then((ids) => {
+      this.isFavorite = ids.includes(this.advice.id);
+    }).catch((e: Object) => {
+      console.error(`load favorite state failed: ${e}`);
+    });
+  }
+
+  // 切换收藏（写入 / 删除数据库）
+  private toggleFavorite(): void {
+    if (!this.advice || !this.advice.id) {
+      return;
+    }
+    const userId = AppStorage.get<number>('userId') ?? 1;
+    const adviceId = this.advice.id;
+    if (this.isFavorite) {
+      dietFavoriteDao.remove(userId, adviceId).then(() => {
+        this.isFavorite = false;
+        promptAction.showToast({ message: '已取消收藏' });
+      }).catch((e: Object) => {
+        console.error(`remove favorite failed: ${e}`);
+        promptAction.showToast({ message: '操作失败' });
+      });
+    } else {
+      dietFavoriteDao.add(userId, adviceId).then(() => {
+        this.isFavorite = true;
+        promptAction.showToast({ message: '已收藏 ❤' });
+      }).catch((e: Object) => {
+        console.error(`add favorite failed: ${e}`);
+        promptAction.showToast({ message: '操作失败' });
+      });
     }
   }
 
@@ -88,10 +132,20 @@ struct DietDetailPage {
           .fontColor(Color.White)
           .fontWeight(FontWeight.Medium)
           .margin({ left: 16 })
+
+        Blank()
+
+        // 收藏按钮（写入 / 删除 diet_favorite）
+        Text(this.isFavorite ? '♥' : '♡')
+          .fontSize(28)
+          .fontColor(this.isFavorite ? '#FF4081' : Color.White)
+          .onClick(() => {
+            this.toggleFavorite();
+          })
       }
       .width('100%')
       .height(56)
-      .padding({ left: 16 })
+      .padding({ left: 16, right: 16 })
       .zIndex(2)
       .position({ x: 0, y: 0 })
 
