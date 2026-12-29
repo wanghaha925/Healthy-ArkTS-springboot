@@ -1,10 +1,41 @@
 import { router } from '@kit.ArkUI';
 import { aiChatDao, AiChatMessage, AiCitation } from '../database/AiChatDao';
 
+class ChatMessageSource implements IDataSource {
+  private items: AiChatMessage[] = [];
+  private listeners: DataChangeListener[] = [];
+
+  totalCount(): number {
+    return this.items.length;
+  }
+
+  getData(index: number): AiChatMessage {
+    return this.items[index];
+  }
+
+  registerDataChangeListener(listener: DataChangeListener): void {
+    if (!this.listeners.includes(listener)) {
+      this.listeners.push(listener);
+    }
+  }
+
+  unregisterDataChangeListener(listener: DataChangeListener): void {
+    const index = this.listeners.indexOf(listener);
+    if (index >= 0) {
+      this.listeners.splice(index, 1);
+    }
+  }
+
+  replaceAll(items: AiChatMessage[]): void {
+    this.items = items;
+    this.listeners.forEach((listener: DataChangeListener) => listener.onDataReloaded());
+  }
+}
+
 @Entry
 @Component
 export default struct AiChat {
-  @State messages: AiChatMessage[] = [];
+  private messages: ChatMessageSource = new ChatMessageSource();
   @State inputText: string = '';
   @State loading: boolean = false;
   @State errorText: string = '';
@@ -15,7 +46,7 @@ export default struct AiChat {
     const sessionUserId = AppStorage.get<number>('aiSessionUserId') ?? 0;
     if (sessionUserId !== currentUserId) {
       this.sessionId = 0;
-      this.messages = [];
+      this.messages.replaceAll([]);
       AppStorage.setOrCreate<number>('aiSessionId', 0);
       AppStorage.setOrCreate<number>('aiSessionUserId', currentUserId);
     } else {
@@ -39,7 +70,7 @@ export default struct AiChat {
 
   private async loadHistory(): Promise<void> {
     try {
-      this.messages = await aiChatDao.findSessionMessages(this.sessionId);
+      this.messages.replaceAll(await aiChatDao.findSessionMessages(this.sessionId));
       this.errorText = '';
     } catch (error) {
       this.errorText = '会话历史加载失败';
@@ -153,18 +184,22 @@ export default struct AiChat {
       .width('100%')
       .padding(12)
 
-      Scroll() {
-        Column() {
-          ForEach(this.messages, (item: AiChatMessage) => {
+      List() {
+        LazyForEach(this.messages, (item: AiChatMessage) => {
+          ListItem() {
             this.bubble(item);
-          }, (item: AiChatMessage) => `${item.id}`);
-          if (this.loading) {
+          }
+        }, (item: AiChatMessage) => `${item.id}`);
+        if (this.loading) {
+          ListItem() {
             Text('AI 正在思考...')
               .fontSize(13)
               .fontColor('#666666')
               .margin({ top: 10, bottom: 10 });
           }
-          if (this.errorText) {
+        }
+        if (this.errorText) {
+          ListItem() {
             Text(this.errorText)
               .fontSize(13)
               .fontColor('#e53935')
@@ -172,6 +207,7 @@ export default struct AiChat {
           }
         }
       }
+      .alignListItem(ListItemAlign.Center)
       .layoutWeight(1)
       .width('100%')
 
